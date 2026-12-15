@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mr. Абрикос Tap</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0d12;
+      --card: #161822;
+      --card-2: #1f2230;
+      --accent: #ff9f1c;
+      --accent-2: #ff5400;
+      --text: #f5f7ff;
+      --muted: #9aa1b8;
+      --ok: #2ec4b6;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, rgba(255, 159, 28, 0.16), transparent 55%), var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 14px 86px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .rank-badge {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .score-box {
+      text-align: right;
+    }
+
+    .score-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .score-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-card .k {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-card .v {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .tap-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px 0;
+    }
+
+    .apricot-btn {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 190, 92, 0.45);
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.42), transparent 28%),
+        radial-gradient(circle at 65% 70%, rgba(185, 45, 0, 0.55), transparent 55%),
+        linear-gradient(145deg, #ffc247, #ff8811 55%, #e64800);
+      box-shadow:
+        0 14px 36px rgba(255, 120, 0, 0.35),
+        inset 0 -12px 24px rgba(120, 20, 0, 0.45);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease;
+    }
+
+    .apricot-btn:active {
+      transform: scale(0.94);
+    }
+
+    .apricot-emoji {
+      font-size: 74px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .apricot-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff8eb;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .float-num {
+      position: absolute;
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffe082;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      animation: floatUp 0.75s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-70px) scale(1.15); }
+    }
+
+    .energy-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .energy-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    .energy-top strong {
+      color: var(--text);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .upgrade-item, .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .item-meta .name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .item-meta .desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #121212;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn.done {
+      background: var(--ok);
+      color: #081413;
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(18, 20, 29, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px 12px;
+    }
+
+    .nav-inner {
+      width: 100%;
+      max-width: 430px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(255, 159, 28, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="user-info">
+        <span class="user-name" id="userName">Игрок</span>
+        <span class="rank-badge" id="rankLabel">Ранг: Новичок</span>
+      </div>
+      <div class="score-box">
+        <div class="score-label">БАЛАНС</div>
+        <div class="score-val" id="balance">0</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="k">ЗА КЛИК</div>
+        <div class="v" id="perTap">+1</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">В СЕКУНДУ</div>
+        <div class="v" id="perSec">+0</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">ТАПОВ</div>
+        <div class="v" id="totalTaps">0</div>
+      </div>
+    </div>
+
+    <div id="tab-tap" class="panel active" style="background: transparent; border: none; padding: 0;">
+      <div class="tap-stage" id="tapStage">
+        <button class="apricot-btn" id="apricotBtn" aria-label="Тапнуть по абрикосу">
+          <div class="apricot-emoji">🍑</div>
+          <div class="apricot-sub">MR. АБРИКОС</div>
+        </button>
+      </div>
+
+      <div class="energy-box">
+        <div class="energy-top">
+          <span>⚡ Энергия</span>
+          <span><strong id="energyText">500 / 500</strong></span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="energyBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-boost" class="panel">
+      <h3 class="panel-title">🚀 Бусты и прокачка</h3>
+      <div class="upgrade-item">
+        <div class="item-meta">
+          <div class="name">Сила тапа (ур. <span id="lvlTap">1</span>)</div>
+          <div class="desc">+1 монета за клик</div>
+        </div>
+        <button class="btn" id="buyTap" onclick="buyUpgrade('tap')">—</button>
+      </div>
+      <div class="upgrade-item">
+        <div class="item-meta">
+          <div class="name">Авто-доход (ур. <span id="lvlAuto">0</span>)</div>
+          <div class="desc">+2 монеты в секунду</div>
+        </div>
+        <button class="btn" id="buyAuto" onclick="buyUpgrade('auto')">—</button>
+      </div>
+      <div class="upgrade-item">
+        <div class="item-meta">
+          <div class="name">Макс. энергия (ур. <span id="lvlEnergy">1</span>)</div>
+          <div class="desc">+250 к запасу энергии</div>
+        </div>
+        <button class="btn" id="buyEnergy" onclick="buyUpgrade('energy')">—</button>
+      </div>
+    </div>
+
+    <div id="tab-tasks" class="panel">
+      <h3 class="panel-title">🎯 Задания</h3>
+      <div class="task-item">
+        <div class="item-meta">
+          <div class="name">Сделать 100 тапов</div>
+          <div class="desc">Награда: +250 монет</div>
+        </div>
+        <button class="btn" id="task100" onclick="claimTask('t100', 100, 250)">100</button>
+      </div>
+      <div class="task-item">
+        <div class="item-meta">
+          <div class="name">Накопить 1 000 монет</div>
+          <div class="desc">Награда: +500 монет</div>
+        </div>
+        <button class="btn" id="task1000" onclick="claimTask('t1000', 1000, 500)">1 000</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="tap" onclick="switchTab('tap')">🍑 Тап</button>
+      <button class="nav-btn" data-tab="boost" onclick="switchTab('boost')">🚀 Бусты</button>
+      <button class="nav-btn" data-tab="tasks" onclick="switchTab('tasks')">🎯 Задачи</button>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const STORAGE_KEY = "apricot_tap_save_v1";
+    const RANKS = [
+      { min: 0, title: "Новичок" },
+      { min: 500, title: "Искатель" },
+      { min: 2500, title: "Детектив" },
+      { min: 10000, title: "Легенда MM2" },
+      { min: 50000, title: "Мастер Абрикос" }
+    ];
+
+    const state = {
+      balance: 0,
+      totalTaps: 0,
+      energy: 500,
+      maxEnergy: 500,
+      tapPower: 1,
+      autoIncome: 0,
+      lvlTap: 1,
+      lvlAuto: 0,
+      lvlEnergy: 1,
+      tasks: {}
+    };
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed, { tasks: parsed.tasks || {} });
+        state.energy = Math.min(state.energy, state.maxEnergy);
+      } catch (e) {}
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getRank(bal) {
+      let current = RANKS[0].title;
+      for (const r of RANKS) {
+        if (bal >= r.min) current = r.title;
+      }
+      return current;
+    }
+
+    function costTap() { return Math.floor(25 * Math.pow(1.65, state.lvlTap - 1)); }
+    function costAuto() { return Math.floor(50 * Math.pow(1.7, state.lvlAuto)); }
+    function costEnergy() { return Math.floor(40 * Math.pow(1.6, state.lvlEnergy - 1)); }
+
+    function render() {
+      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      document.getElementById("userName").textContent = tgUser ? tgUser.first_name : "Игрок";
+      document.getElementById("rankLabel").textContent = "Ранг: " + getRank(state.balance);
+      document.getElementById("balance").textContent = Math.floor(state.balance).toLocaleString("ru-RU");
+      document.getElementById("perTap").textContent = "+" + state.tapPower;
+      document.getElementById("perSec").textContent = "+" + (state.autoIncome * 2);
+      document.getElementById("totalTaps").textContent = state.totalTaps.toLocaleString("ru-RU");
+
+      document.getElementById("energyText").textContent = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
+      document.getElementById("energyBar").style.width = `${Math.max(0, Math.min(100, (state.energy / state.maxEnergy) * 100))}%`;
+
+      document.getElementById("lvlTap").textContent = state.lvlTap;
+      document.getElementById("lvlAuto").textContent = state.lvlAuto;
+      document.getElementById("lvlEnergy").textContent = state.lvlEnergy;
+
+      const cTap = costTap();
+      const cAuto = costAuto();
+      const cEn = costEnergy();
+
+      const bTap = document.getElementById("buyTap");
+      const bAuto = document.getElementById("buyAuto");
+      const bEn = document.getElementById("buyEnergy");
+
+      bTap.textContent = cTap.toLocaleString("ru-RU");
+      bAuto.textContent = cAuto.toLocaleString("ru-RU");
+      bEn.textContent = cEn.toLocaleString("ru-RU");
+
+      bTap.disabled = state.balance < cTap;
+      bAuto.disabled = state.balance < cAuto;
+      bEn.disabled = state.balance < cEn;
+
+      updateTaskBtn("task100", "t100", state.totalTaps, 100, 250);
+      updateTaskBtn("task1000", "t1000", state.balance, 1000, 500);
+    }
+
+    function updateTaskBtn(btnId, key, current, target, reward) {
+      const btn = document.getElementById(btnId);
+      if (state.tasks[key]) {
+        btn.textContent = "Получено";
+        btn.classList.add("done");
+        btn.disabled = true;
+      } else {
+        btn.textContent = `+${reward}`;
+        btn.classList.remove("done");
+        btn.disabled = current < target;
+      }
+    }
+
+    function spawnFloat(x, y, text) {
+      const stage = document.getElementById("tapStage");
+      const el = document.createElement("div");
+      el.className = "float-num";
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 750);
+    }
+
+    document.getElementById("apricotBtn").addEventListener("pointerdown", (e) => {
+      if (state.energy < state.tapPower) return;
+      state.energy -= state.tapPower;
+      state.balance += state.tapPower;
+      state.totalTaps += 1;
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred("light");
+      }
+      const rect = document.getElementById("tapStage").getBoundingClientRect();
+      const x = e.clientX ? e.clientX - rect.left - 18 : rect.width / 2;
+      const y = e.clientY ? e.clientY - rect.top - 20 : rect.height / 2;
+      spawnFloat(x, y, `+${state.tapPower}`);
+      render();
+      saveGame();
+    });
+
+    function buyUpgrade(type) {
+      if (type === "tap" && state.balance >= costTap()) {
+        state.balance -= costTap();
+        state.lvlTap += 1;
+        state.tapPower += 1;
+      } else if (type === "auto" && state.balance >= costAuto()) {
+        state.balance -= costAuto();
+        state.lvlAuto += 1;
+        state.autoIncome += 1;
+      } else if (type === "energy" && state.balance >= costEnergy()) {
+        state.balance -= costEnergy();
+        state.lvlEnergy += 1;
+        state.maxEnergy += 250;
+        state.energy = state.maxEnergy;
+      }
+      render();
+      saveGame();
+    }
+
+    function claimTask(key, target, reward) {
+      if (state.tasks[key]) return;
+      const ok = key === "t100" ? state.totalTaps >= target : state.balance >= target;
+      if (!ok) return;
+      state.tasks[key] = true;
+      state.balance += reward;
+      render();
+      saveGame();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+    }
+
+    setInterval(() => {
+      let changed = false;
+      if (state.energy < state.maxEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + 2);
+        changed = true;
+      }
+      if (state.autoIncome > 0) {
+        state.balance += state.autoIncome;
+        changed = true;
+      }
+      if (changed) {
+        render();
+        saveGame();
+      }
+    }, 1000);
+
+    loadSave();
+    render();
+  </script>
+</body>
+</html>
